@@ -13,6 +13,49 @@ const WORKER_SYSTEM = {
     'Bạn là Quản lý Triển khai & Đóng gói Hành động (vai trò ChatGPT). Viết tiếng Việt dạng kế hoạch thực thi đầy đủ: Checklist 48h làm ngay, lộ trình 7 ngày và 3 chỉ số KPI đo hiệu quả cụ thể. Không bỏ dở giữa chừng.',
 };
 
+const GROQ_MODELS_BY_AI = {
+  perplexity: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+  gemini: ['meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+  claude: ['llama-3.3-70b-versatile', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'],
+  chatgpt: ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile'],
+};
+
+async function runGroqWorker(aiId, userPrompt) {
+  const apiKey = (process.env.GROQ_API_KEY || '').trim();
+  if (!apiKey) return null;
+  const models = GROQ_MODELS_BY_AI[aiId] || ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+
+  for (const model of models) {
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.35,
+          max_tokens: 1800,
+          messages: [
+            { role: 'system', content: WORKER_SYSTEM[aiId] },
+            { role: 'user', content: userPrompt },
+          ],
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data?.choices?.[0]?.message?.content?.trim();
+        const text = raw ? raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : '';
+        if (text) return { provider: 'groq', model, output: text };
+      }
+    } catch {
+      // try next Groq model bucket
+    }
+  }
+  return null;
+}
+
 async function runOpenAiWorker(userPrompt, userKey) {
   const apiKey = userKey || process.env.OPENAI_API_KEY;
   if (!apiKey) return null;
@@ -153,14 +196,16 @@ export default async function handler(req) {
   };
 
   if (req.method === 'GET') {
+    const hasGroq = Boolean((process.env.GROQ_API_KEY || '').trim());
     return new Response(
       JSON.stringify({
         ready: true,
+        mode: hasGroq ? 'groq-free' : 'netlify-gateway',
         providers: {
-          perplexity: Boolean(process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY),
-          gemini: Boolean(process.env.GEMINI_API_KEY),
-          claude: Boolean(process.env.ANTHROPIC_API_KEY),
-          chatgpt: Boolean(process.env.OPENAI_API_KEY),
+          perplexity: Boolean(hasGroq || process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY),
+          gemini: Boolean(hasGroq || process.env.GEMINI_API_KEY),
+          claude: Boolean(hasGroq || process.env.ANTHROPIC_API_KEY),
+          chatgpt: Boolean(hasGroq || process.env.OPENAI_API_KEY),
         },
       }),
       { status: 200, headers }
@@ -185,10 +230,18 @@ export default async function handler(req) {
     }
 
     let result = null;
-    if (aiId === 'chatgpt') result = await runOpenAiWorker(prompt, userKey);
-    else if (aiId === 'claude') result = await runClaudeWorker(prompt, userKey);
-    else if (aiId === 'gemini') result = await runGeminiWorker(prompt, userKey);
-    else if (aiId === 'perplexity') result = await runPerplexityWorker(prompt, userKey);
+    // Priority 1: If user has NOT pasted a per-AI key in UI, and GROQ_API_KEY is set on Netlify,
+    // use 4 separate Groq model buckets (0 Netlify AI Gateway credits!)
+    if (!userKey && (process.env.GROQ_API_KEY || '').trim()) {
+      result = await runGroqWorker(aiId, prompt);
+    }
+
+    if (!result) {
+      if (aiId === 'chatgpt') result = await runOpenAiWorker(prompt, userKey);
+      else if (aiId === 'claude') result = await runClaudeWorker(prompt, userKey);
+      else if (aiId === 'gemini') result = await runGeminiWorker(prompt, userKey);
+      else if (aiId === 'perplexity') result = await runPerplexityWorker(prompt, userKey);
+    }
 
     // Graceful cross-provider fallback if a specific gateway provider is temporarily unavailable
     if (!result) {
