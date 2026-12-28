@@ -26,6 +26,8 @@ interface ChatTabProps {
   accounts: AiAccountsMap;
   isPro: boolean;
   voiceEnabled: boolean;
+  pendingSeed?: string | null;
+  onConsumeSeed?: () => void;
   onOpenAccounts: () => void;
   onOpenPricing: () => void;
   onSpawnBurst: (emojis: string[]) => void;
@@ -84,6 +86,8 @@ export function ChatTab({
   accounts,
   isPro,
   voiceEnabled,
+  pendingSeed,
+  onConsumeSeed,
   onOpenAccounts,
   onOpenPricing,
   onSpawnBurst,
@@ -100,6 +104,15 @@ export function ChatTab({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
+
+  useEffect(() => {
+    if (pendingSeed && pendingSeed.trim()) {
+      const seed = pendingSeed;
+      onConsumeSeed?.();
+      void handleSend(seed);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingSeed]);
 
   const setZedMood = useCallback(
     (nextMood: ZedMood, line: string) => {

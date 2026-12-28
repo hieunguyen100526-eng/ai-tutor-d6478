@@ -16,6 +16,7 @@ import {
   Volume2,
   VolumeX,
   Loader2,
+  Library,
 } from 'lucide-react';
 import { FlyingMascot, type MascotMood, type MascotTargetPos } from './components/FlyingMascot';
 import { MascotIntro } from './components/MascotIntro';
@@ -23,6 +24,7 @@ import { TopicIcon } from './components/TopicIcon';
 import { BossSimulator } from './components/BossSimulator';
 import { PricingModal } from './components/PricingModal';
 import { ChatTab } from './components/ChatTab';
+import { PromptVaultTab } from './components/PromptVaultTab';
 import { AiLogo } from './components/AiLogo';
 import {
   AiAccountsModal,
@@ -43,7 +45,7 @@ import {
   type ZedCoreStatus,
 } from './utils/localAi';
 
-type Screen = 'intro' | 'home' | 'lesson' | 'chat' | 'boss';
+type Screen = 'intro' | 'home' | 'lesson' | 'vault' | 'chat' | 'boss';
 
 interface BurstItem {
   id: number;
@@ -86,6 +88,7 @@ export function App() {
 
   const [aiAccounts, setAiAccounts] = useState<AiAccountsMap>(DEFAULT_AI_ACCOUNTS);
   const [showAccounts, setShowAccounts] = useState(false);
+  const [pendingChatSeed, setPendingChatSeed] = useState<string | null>(null);
 
   const [pointer, setPointer] = useState({ x: 50, y: 30 });
   const [bursts, setBursts] = useState<BurstItem[]>([]);
@@ -210,7 +213,8 @@ export function App() {
   const ringCircumference = 2 * Math.PI * 26;
   const ringOffset = ringCircumference * (1 - Math.max(0.08, progressPct / 100));
 
-  const showFlyingMascot = screen === 'home' || screen === 'lesson' || screen === 'boss';
+  const showFlyingMascot =
+    screen === 'home' || screen === 'lesson' || screen === 'vault' || screen === 'boss';
 
   return (
     <div
@@ -335,6 +339,22 @@ export function App() {
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Học</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setScreen('vault');
+                  playChime('step');
+                  triggerMascot(null, '12 mẫu prompt chuẩn 100 điểm — chép hoặc chạy đa AI luôn! ⚡', 'smug');
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  screen === 'vault'
+                    ? 'bg-white text-indigo-700 shadow-xs'
+                    : 'text-indigo-900/60 hover:text-indigo-900'
+                }`}
+              >
+                <Library className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Kho</span>
               </button>
 
               <button
@@ -791,11 +811,24 @@ export function App() {
           </div>
         )}
 
+        {screen === 'vault' && (
+          <PromptVaultTab
+            onRunInChat={(seed) => {
+              setPendingChatSeed(seed);
+              setScreen('chat');
+              playChime('step');
+            }}
+            onMascotAction={triggerMascot}
+          />
+        )}
+
         {screen === 'chat' && (
           <ChatTab
             accounts={aiAccounts}
             isPro={isPro}
             voiceEnabled={voiceEnabled}
+            pendingSeed={pendingChatSeed}
+            onConsumeSeed={() => setPendingChatSeed(null)}
             onOpenAccounts={() => setShowAccounts(true)}
             onOpenPricing={() => setShowPricing(true)}
             onSpawnBurst={spawnBurst}

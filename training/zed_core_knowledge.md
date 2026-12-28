@@ -1,10 +1,19 @@
 # ZED Core — Bộ tri thức huấn luyện tổng hợp từ GitHub
 
-Nguồn dữ liệu đã quét và chắt lọc:
+Nguồn dữ liệu đã quét và chắt lọc (8 kho GitHub):
 1. `dair-ai/Prompt-Engineering-Guide` (`README.md`, `pages/introduction/elements.en.mdx`)
 2. `crewAIInc/crewAI` (`README.md` — Role-based Multi-Agent Delegation)
 3. `langchain-ai/langgraph` (`README.md` — Supervisor Agent Oversight & Stateful Handoff)
 4. `f/awesome-chatgpt-prompts` (`README.md` — Role-Prompting Standards)
+5. `anthropics/prompt-eng-interactive-tutorial` (`README.md` — Structured Context & Anti-Hallucination)
+6. `openai/openai-cookbook` (`README.md` — Output Schema & Tool-Use Prompting)
+7. `microsoft/autogen` (`README.md` — Multi-Agent Reflection & Self-Critique Loop)
+8. `NirDiamant/Prompt_Engineering` (`README.md` — Few-Shot, Chain-of-Thought & Constraint Framing)
+
+## 5. Kỹ thuật nâng cao nạp thêm (Đợt 2: Anthropic · OpenAI · AutoGen · Prompt_Engineering)
+- **Chống bịa đặt (Anthropic Anti-Hallucination):** Bắt buộc đánh dấu `[Chưa rõ]` nếu thiếu dữ liệu, không tự suy diễn số liệu vô căn cứ.
+- **Vòng tự phản biện (AutoGen Reflection):** Trước khi nghiệm thu mỗi chặng AI, tự soi ngược xem có lỗ hổng logic/chi phí/CTA không và tự gửi lệnh vá đúng điểm thiếu.
+- **Khung ràng buộc chặt (NirDiamant & OpenAI Cookbook):** Luôn khóa số từ, định dạng bảng/gạch đầu dòng và tiêu chí đo lường KPI ngay trong prompt.
 
 ## 1. Chuẩn cấu trúc Prompt 4 thành phần (Prompt Engineering Guide + Awesome Prompts)
 - **Vai trò (Role):** Gán đúng chức danh/chuyên môn cụ thể để khóa giọng điệu và góc nhìn.
