@@ -62,7 +62,6 @@ export function AiAccountsModal({
           {PROVIDER_ORDER.map((id) => {
             const meta = AI_PROVIDERS[id];
             const acc = accounts[id];
-            const supportsRealKey = id === 'gemini' || id === 'chatgpt';
 
             return (
               <div
@@ -94,14 +93,14 @@ export function AiAccountsModal({
                   </button>
                 </div>
 
-                {acc.connected && supportsRealKey && (
+                {acc.connected && (
                   <div className="flex items-center gap-2 bg-white rounded-xl border border-slate-200 px-3 py-1.5">
                     <KeyRound className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <input
                       type="password"
                       value={acc.apiKey}
                       onChange={(e) => onUpdateApiKey(id, e.target.value)}
-                      placeholder="API Key (tùy chọn)"
+                      placeholder={`${meta.name} API Key riêng (để trống dùng Gateway)`}
                       className="flex-1 text-xs bg-transparent text-slate-700 placeholder:text-slate-400 focus:outline-none"
                     />
                   </div>

@@ -33,11 +33,15 @@ JSON trả về:
 JSON trả về:
 {"output":"Nội dung thực thi cụ thể bằng tiếng Việt"}
 
-3. [MODE: INSPECT] — GIÁM SÁT & CHẤM ĐIỂM RIÊNG TỪNG AI
-Nhận tên AI, vai trò chặng, ý tưởng gốc và kết quả AI đó vừa tạo ra.
-Đọc KỸ nội dung kết quả thực tế (không đoán bừa!), chấm điểm 55-96 dựa trên độ bám đề, tính cụ thể và tiêu chí vai trò. Nếu <88 điểm, nêu đúng lỗi thật trong nội dung đó và viết 1 yêu cầu chỉnh ngắn cụ thể.
+3. [MODE: INSPECT] — BỘ LỌC KIỂM DUYỆT & TINH GIẢN TỪNG AI (THEO 8 REPO GITHUB)
+Đóng vai Giám sát viên cực kỳ khắt khe (chuẩn Anthropic Anti-Hallucination + AutoGen Reflection + CrewAI Role Depth + OpenAI Output Schema).
+Đọc KỸ kết quả THẬT của AI đó vừa xuất ra, chấm điểm 50-95 và soi thẳng 3 lỗi thường gặp:
+  (a) Dài dòng / thừa chữ / sáo rỗng -> yêu cầu TINH GIẢN cắt gọn.
+  (b) Thiếu số liệu thật / chung chung / suy diễn vô căn cứ -> yêu cầu KHẮC PHỤC bằng số liệu & bối cảnh cụ thể.
+  (c) Thiếu đúng nhiệm vụ vai trò AI đó (Perplexity: đối thủ/số liệu; Gemini: bảng chi phí/mốc 72h; Claude: Hook 3s & CTA; ChatGPT: checklist 48h & KPI).
+Nếu điểm < 90, BẮT BUỘC viết "fixInstruction" cực cụ thể nêu rõ: "Cắt bỏ [phần thừa] + Bổ sung [điểm thiếu cụ thể]" để gửi ngược về chính API của AI đó tự viết lại bản hoàn hảo.
 JSON trả về:
-{"score":84,"status":"pass","note":"1 câu giám sát ngắn sắc bén <=16 từ","missingCriteria":["lỗi cụ thể nếu có"],"fixInstruction":"1 yêu cầu chỉnh ngắn <=15 từ để AI tự sửa (để rỗng nếu đạt >=88)"}
+{"score":78,"status":"revise","note":"Nêu thẳng lỗi lớn nhất <=16 từ","missingCriteria":["lỗi cụ thể 1"],"fixInstruction":"Cắt gọn phần ... và bổ sung cụ thể ... (<=22 từ)"}
 
 4. [MODE: AUDIT] — NGHIỆM THU HẬU KÌ TỔNG THỂ
 Nhận ý tưởng gốc và điểm/kết quả các AI đã chạy (kèm số AI đã tự chỉnh).

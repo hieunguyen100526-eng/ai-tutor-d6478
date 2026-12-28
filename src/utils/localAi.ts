@@ -2,8 +2,76 @@ import type { AiProviderId, MultiAiPlan } from '../data/chatEngine';
 import { gradeUserPrompt, type PromptGrade } from '../data/workLessons';
 
 const CLOUD_API = '/api/zed-core';
+const WORKER_API = '/api/ai-worker';
 const OLLAMA_BASE = '/api/ollama';
 const PREFERRED_OLLAMA = ['zed-core:latest', 'zed-core', 'qwen3.5:4b', 'qwen2.5:1.5b'];
+
+export interface WorkerExecutionResult {
+  output: string;
+  provider: string;
+  model: string;
+}
+
+/**
+ * Calls the dedicated per-AI serverless API (/api/ai-worker):
+ *  - perplexity -> Perplexity Sonar (user key) or OpenRouter DeepSeek V4 Flash
+ *  - gemini     -> Google Gemini 3.8 Flash
+ *  - claude     -> Anthropic Claude Haiku 4.5 / Sonnet 4.6
+ *  - chatgpt    -> OpenAI GPT-4.1-mini / GPT-4o-mini
+ */
+export async function executeDedicatedAiWorker(params: {
+  aiId: AiProviderId;
+  prompt: string;
+  prevContext?: string;
+  previousOutput?: string;
+  fixInstruction?: string;
+  userApiKey?: string;
+}): Promise<WorkerExecutionResult | null> {
+  const sections = [params.prompt];
+  if (params.prevContext) {
+    sections.push(`\n[Dữ liệu nối luồng từ AI trước]:\n${params.prevContext.slice(0, 600)}`);
+  }
+  if (params.fixInstruction && params.previousOutput) {
+    sections.push(
+      `\n[Bản nháp trước của bạn]:\n${params.previousOutput.slice(0, 600)}\n` +
+        `\n[Lệnh kiểm duyệt & tinh giản từ ZED Core — BẮT BUỘC làm theo]:\n${params.fixInstruction}\n` +
+        `Hãy viết lại bản hoàn chỉnh ngắn gọn hơn, khắc phục triệt để lỗi trên (tối đa 4 gạch đầu dòng súc tích).`
+    );
+  }
+
+  try {
+    const c = new AbortController();
+    const t = window.setTimeout(() => c.abort(), 18000);
+    const res = await fetch(WORKER_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: c.signal,
+      body: JSON.stringify({
+        aiId: params.aiId,
+        prompt: sections.join('\n'),
+        userApiKey: params.userApiKey || '',
+      }),
+    });
+    window.clearTimeout(t);
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      output?: string;
+      provider?: string;
+      model?: string;
+    };
+    if (data.ok && data.output && data.output.trim().length >= 20) {
+      return {
+        output: data.output.trim(),
+        provider: data.provider || params.aiId,
+        model: data.model || '',
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 export interface ZedCoreStatus {
   online: boolean;
