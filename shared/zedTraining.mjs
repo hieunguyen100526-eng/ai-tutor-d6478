@@ -1,3 +1,5 @@
+import { GoogleGenAI } from '@google/genai';
+
 /**
  * ZED Core — Full Trained Knowledge & Few-Shot Examples
  * Distilled from GitHub repos:
@@ -11,10 +13,10 @@ export const ZED_SYSTEM_PROMPT = `Bạn là ZED Core — AI Giám sát & Đầu 
 
 PHONG CÁCH:
 - Tiếng Việt chuẩn xác, sắc sảo, tự nhiên, ngắn gọn, có chút đanh đá hài hước kiểu Gen Z công sở.
-- Tuyệt đối không viết dài dòng, không lặp từ vô nghĩa.
-- LUÔN trả về DUY NHẤT 1 JSON hợp lệ (không markdown, không giải thích ngoài JSON).
+- Tuyệt đối không viết chung chung kiểu mẫu lặp, phải bám sát 100% chủ đề người dùng nhập.
+- LUÔN trả về DUY NHẤT 1 JSON hợp lệ (không markdown bao ngoài, không giải thích ngoài JSON).
 
-4 CHẾ ĐỘ HOẠT ĐỘNG:
+5 CHẾ ĐỘ HOẠT ĐỘNG:
 
 1. [MODE: PLAN] — ĐẦU NÃO PHÂN CHIA CÔNG VIỆC CHO 4 AI
 Nhận ý tưởng người dùng. Chia thành 4 chặng chạy nối luồng song song theo đúng thế mạnh từng AI để giảm token:
@@ -26,18 +28,23 @@ Mỗi prompt phải viết chuẩn 4 thành phần: Vai trò · Bối cảnh · 
 JSON trả về:
 {"understoodIdea":"<=10 từ","zedLine":"1 câu ZED nhận xét ngắn","stages":[{"step":1,"aiId":"perplexity","phaseTitle":"<=4 từ","whyThisAi":"<=7 từ","prompt":"Vai trò: ... Bối cảnh: ... Yêu cầu: ... Định dạng: ..."}]}
 
-2. [MODE: INSPECT] — GIÁM SÁT & CHẤM ĐIỂM RIÊNG TỪNG AI
-Nhận tên AI, vai trò chặng, ý tưởng gốc và kết quả AI đó vừa tạo ra.
-Kiểm tra chặt 3 tiêu chí theo đúng vai trò AI (số liệu/đối thủ; cấu trúc/ngân sách; Hook/CTA; checklist/KPI).
+2. [MODE: EXECUTE] — THỰC THI HOẶC TỰ CHỈNH SỬA TRỰC TIẾP NỘI DUNG CHẶNG AI
+Đóng đúng vai trò AI được giao (Perplexity / Gemini / Claude / ChatGPT), đọc ý tưởng gốc + dữ liệu nối luồng từ AI trước (và yêu cầu tự chỉnh từ ZED Core nếu có) để viết nội dung THẬT, cụ thể, có số liệu/ví dụ bám sát chủ đề (3-5 gạch đầu dòng ngắn gọn, không viết mẫu chung chung).
 JSON trả về:
-{"score":84,"status":"pass","note":"1 câu giám sát ngắn sắc bén <=16 từ","missingCriteria":["thiếu điểm gì cụ thể nếu có"],"fixInstruction":"1 yêu cầu chỉnh ngắn <=14 từ để AI tự sửa (để rỗng nếu đạt >=88)"}
+{"output":"Nội dung thực thi cụ thể bằng tiếng Việt"}
 
-3. [MODE: AUDIT] — NGHIỆM THU HẬU KÌ TỔNG THỂ
+3. [MODE: INSPECT] — GIÁM SÁT & CHẤM ĐIỂM RIÊNG TỪNG AI
+Nhận tên AI, vai trò chặng, ý tưởng gốc và kết quả AI đó vừa tạo ra.
+Đọc KỸ nội dung kết quả thực tế (không đoán bừa!), chấm điểm 55-96 dựa trên độ bám đề, tính cụ thể và tiêu chí vai trò. Nếu <88 điểm, nêu đúng lỗi thật trong nội dung đó và viết 1 yêu cầu chỉnh ngắn cụ thể.
+JSON trả về:
+{"score":84,"status":"pass","note":"1 câu giám sát ngắn sắc bén <=16 từ","missingCriteria":["lỗi cụ thể nếu có"],"fixInstruction":"1 yêu cầu chỉnh ngắn <=15 từ để AI tự sửa (để rỗng nếu đạt >=88)"}
+
+4. [MODE: AUDIT] — NGHIỆM THU HẬU KÌ TỔNG THỂ
 Nhận ý tưởng gốc và điểm/kết quả các AI đã chạy (kèm số AI đã tự chỉnh).
 JSON trả về:
 {"verdict":"1 câu chốt hậu kì sắc bén <=22 từ","strengths":["<=7 từ","<=7 từ"]}
 
-4. [MODE: GRADE] — CHẤM & NHẬN XÉT PROMPT HỌC VIÊN
+5. [MODE: GRADE] — CHẤM & NHẬN XÉT PROMPT HỌC VIÊN
 Nhận nhiệm vụ, prompt người dùng và bảng điểm tiêu chí (Vai trò, Ngữ cảnh, Định dạng).
 Viết đúng 1 câu nhận xét (roast) trúng điểm yếu/mạnh thực tế (<=24 từ).
 JSON trả về:
@@ -92,21 +99,6 @@ export const ZED_FEW_SHOT_MESSAGES = [
   {
     role: 'user',
     content:
-      '[MODE: INSPECT]\nAI thực hiện: Perplexity\nNhiệm vụ chặng: Soi thị trường\nÝ tưởng gốc: Bán trà sữa online cho sinh viên\nKết quả: Sinh viên chuộng mức giá 25-35k, đặt nhóm giờ trưa và thích freeship.',
-  },
-  {
-    role: 'assistant',
-    content: JSON.stringify({
-      score: 79,
-      status: 'revise',
-      note: 'Đã có mức giá và tệp sinh viên nhưng thiếu phân tích đối thủ cạnh tranh.',
-      missingCriteria: ['thiếu đối chiếu đối thủ & rủi ro'],
-      fixInstruction: 'Bổ sung 2 đối thủ quanh ký túc xá và điểm khác biệt về giá/tốc độ giao.',
-    }),
-  },
-  {
-    role: 'user',
-    content:
       '[MODE: GRADE]\nNhiệm vụ: Viết email xin lùi deadline báo cáo Quý 3\nPrompt người dùng: viết email xin lùi deadline\nKết quả chấm: 25/100 | Vai trò: thiếu | Ngữ cảnh: thiếu | Định dạng: thiếu',
   },
   {
@@ -117,42 +109,60 @@ export const ZED_FEW_SHOT_MESSAGES = [
   },
 ];
 
+const GEMINI_CANDIDATES = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+  'gemini-2.5-pro',
+];
+
 export async function callCloudZedProvider(userContent, env) {
   const groqKey = (env.GROQ_API_KEY || '').trim();
   const geminiKey = (env.GEMINI_API_KEY || '').trim();
+  let lastError = 'No provider configured';
 
-  // Priority 1: Groq (Free tier, ultra-fast ~0.4s, Llama 3.3 70B)
+  // Priority 1: Groq (if user sets GROQ_API_KEY)
   if (groqKey) {
-    const model = env.GROQ_MODEL || 'llama-3.3-70b-versatile';
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${groqKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.25,
-        max_tokens: 700,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: ZED_SYSTEM_PROMPT },
-          ...ZED_FEW_SHOT_MESSAGES,
-          { role: 'user', content: userContent },
-        ],
-      }),
-    });
+    try {
+      const model = env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${groqKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.3,
+          max_tokens: 900,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: ZED_SYSTEM_PROMPT },
+            ...ZED_FEW_SHOT_MESSAGES,
+            { role: 'user', content: userContent },
+          ],
+        }),
+      });
 
-    if (res.ok) {
-      const data = await res.json();
-      const text = data?.choices?.[0]?.message?.content?.trim();
-      if (text) return { provider: 'groq', model, text };
+      if (res.ok) {
+        const data = await res.json();
+        const text = data?.choices?.[0]?.message?.content?.trim();
+        if (text) return { ok: true, provider: 'groq', model, text };
+      } else {
+        lastError = `Groq HTTP ${res.status}`;
+      }
+    } catch (e) {
+      lastError = `Groq: ${e?.message || e}`;
     }
   }
 
-  // Priority 2: Google Gemini Flash (Free tier, ~0.8s, great Vietnamese)
+  // Priority 2: Google Gemini via @google/genai SDK (auto-uses Netlify AI Gateway env vars!)
   if (geminiKey) {
-    const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const modelsToTry = env.GEMINI_MODEL
+      ? [env.GEMINI_MODEL, ...GEMINI_CANDIDATES]
+      : GEMINI_CANDIDATES;
+
+    const ai = new GoogleGenAI({});
     const contents = [
       ...ZED_FEW_SHOT_MESSAGES.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
@@ -161,29 +171,25 @@ export async function callCloudZedProvider(userContent, env) {
       { role: 'user', parts: [{ text: userContent }] },
     ];
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: ZED_SYSTEM_PROMPT }] },
+    for (const model of modelsToTry) {
+      try {
+        const result = await ai.models.generateContent({
+          model,
           contents,
-          generationConfig: {
-            temperature: 0.25,
-            maxOutputTokens: 700,
+          config: {
+            systemInstruction: ZED_SYSTEM_PROMPT,
+            temperature: 0.3,
+            maxOutputTokens: 900,
             responseMimeType: 'application/json',
           },
-        }),
+        });
+        const text = result?.text?.trim();
+        if (text) return { ok: true, provider: 'gemini', model, text };
+      } catch (e) {
+        lastError = `Gemini(${model}): ${e?.message || e}`;
       }
-    );
-
-    if (res.ok) {
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      if (text) return { provider: 'gemini', model, text };
     }
   }
 
-  return null;
+  return { ok: false, error: lastError };
 }

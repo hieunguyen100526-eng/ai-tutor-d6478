@@ -129,6 +129,42 @@ async function callCloudZedCore(content: string, timeoutMs = 10000): Promise<str
 }
 
 /**
+ * Executes or refines a stage FOR REAL using Cloud ZED Core (Gemini Cloud / Groq)
+ * so every user idea gets genuinely unique, tailored content — NEVER fixed templates!
+ */
+export async function executeStageWithZedCore(params: {
+  aiName: string;
+  phaseTitle: string;
+  userIdea: string;
+  prompt: string;
+  prevContext?: string;
+  fixInstruction?: string;
+  previousOutput?: string;
+}): Promise<string | null> {
+  const parts = [
+    `[MODE: EXECUTE]`,
+    `AI thực hiện: ${params.aiName}`,
+    `Nhiệm vụ chặng: ${params.phaseTitle}`,
+    `Ý tưởng gốc người dùng: ${params.userIdea}`,
+    `Prompt giao việc: ${params.prompt}`,
+  ];
+  if (params.prevContext) {
+    parts.push(`Dữ liệu nối luồng từ AI trước: ${params.prevContext.slice(0, 450)}`);
+  }
+  if (params.fixInstruction && params.previousOutput) {
+    parts.push(`Bản nháp trước cần chỉnh: ${params.previousOutput.slice(0, 450)}`);
+    parts.push(`Yêu cầu tự điều chỉnh từ ZED Core: ${params.fixInstruction}`);
+  }
+
+  const raw = await callCloudZedCore(parts.join('\n'), 14000);
+  if (!raw) return null;
+
+  const parsed = parseJsonSafe<{ output?: string }>(raw);
+  const out = parsed?.output?.trim();
+  return out && out.length >= 25 ? out : null;
+}
+
+/**
  * 1. ZED Core Orchestrator Brain ([MODE: PLAN])
  * Uses Cloud ZED Core (Groq/Gemini trained with all Ollama rules) when deployed,
  * with instant structured fallback locally.

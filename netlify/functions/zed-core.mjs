@@ -34,25 +34,33 @@ export default async function handler(req) {
 
   try {
     const body = await req.json();
-    const content = typeof body?.content === 'string' ? body.content.slice(0, 3000) : '';
+    const content = typeof body?.content === 'string' ? body.content.slice(0, 4000) : '';
     if (!content.trim()) {
       return new Response(JSON.stringify({ error: 'Empty content' }), { status: 400, headers });
     }
 
     const result = await callCloudZedProvider(content, env);
-    if (!result) {
-      return new Response(JSON.stringify({ online: false, error: 'Provider failed' }), {
-        status: 502,
-        headers,
-      });
+    if (!result.ok) {
+      return new Response(
+        JSON.stringify({ online: false, error: result.error || 'Provider failed' }),
+        { status: 502, headers }
+      );
     }
 
     return new Response(
-      JSON.stringify({ online: true, provider: result.provider, model: result.model, text: result.text }),
+      JSON.stringify({
+        online: true,
+        provider: result.provider,
+        model: result.model,
+        text: result.text,
+      }),
       { status: 200, headers }
     );
-  } catch {
-    return new Response(JSON.stringify({ error: 'Invalid request' }), { status: 400, headers });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String(e?.message || 'Invalid request') }), {
+      status: 400,
+      headers,
+    });
   }
 }
 

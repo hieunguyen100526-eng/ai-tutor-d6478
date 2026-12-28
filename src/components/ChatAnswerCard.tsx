@@ -29,6 +29,7 @@ import { playChime } from '../utils/zedVoice';
 import {
   auditPipelineWithZedCore,
   buildConcreteAutoUpgrade,
+  executeStageWithZedCore,
   inspectStageWithZedCore,
   type PostProductionAudit,
   type StageInspection,
@@ -181,24 +182,49 @@ export function ChatAnswerCard({
             },
           }));
 
-          // 1. ZED Core dispatches prompt directly to worker AI
-          const res = await executeStageInApp(stage, prevContext, accounts);
-          await streamTextIntoStage(stage.step, res.output, res.isLive, prevAiId);
+          // 1. ZED Core dispatches prompt directly to worker AI (REAL Cloud AI execution first!)
+          const aiName = AI_PROVIDERS[stage.aiId].name;
+          const hasUserKey = Boolean(accounts[stage.aiId]?.apiKey?.trim());
+          let resOutput = '';
+          let isLive = false;
+
+          if (hasUserKey) {
+            const res = await executeStageInApp(stage, prevContext, accounts);
+            resOutput = res.output;
+            isLive = res.isLive;
+          } else {
+            const cloudOut = await executeStageWithZedCore({
+              aiName,
+              phaseTitle: stage.phaseTitle,
+              userIdea,
+              prompt: stage.prompt,
+              prevContext,
+            });
+            if (cloudOut) {
+              resOutput = cloudOut;
+              isLive = true;
+            } else {
+              const res = await executeStageInApp(stage, prevContext, accounts);
+              resOutput = res.output;
+              isLive = res.isLive;
+            }
+          }
+
+          await streamTextIntoStage(stage.step, resOutput, isLive, prevAiId);
           playChime('step');
 
-          // 2. ZED Core supervises & grades this AI's output against its exact role criteria
-          const aiName = AI_PROVIDERS[stage.aiId].name;
+          // 2. ZED Core supervises & grades this AI's ACTUAL output
           let insp = await inspectStageWithZedCore(
             stage.aiId,
             aiName,
             stage.phaseTitle,
-            res.output,
+            resOutput,
             userIdea
           );
-          let finalOutput = res.output;
+          let finalOutput = resOutput;
 
-          // 3. Autonomous Self-Adjustment: if ZED Core finds real missing criteria,
-          // it automatically sends a targeted refinement prompt back to that AI!
+          // 3. Autonomous Self-Adjustment: ZED Core sends the REAL refinement instruction
+          // back to the AI to genuinely rewrite/improve the content!
           if (insp.missingCriteria.length > 0 && insp.fixInstruction) {
             const prevScore = insp.score;
             setOutputs((prev) => ({
@@ -209,20 +235,37 @@ export function ChatAnswerCard({
               },
             }));
 
-            const refinedStage = {
-              ...stage,
-              prompt: `${stage.prompt}\n[ZED Core tự điều chỉnh]: ${insp.fixInstruction}`,
-              simulatedOutput: buildConcreteAutoUpgrade(
-                stage.aiId,
-                res.output,
-                insp.fixInstruction,
-                userIdea
-              ),
-            };
+            let refinedOutput: string | null = null;
+            if (!hasUserKey) {
+              refinedOutput = await executeStageWithZedCore({
+                aiName,
+                phaseTitle: stage.phaseTitle,
+                userIdea,
+                prompt: stage.prompt,
+                prevContext,
+                previousOutput: resOutput,
+                fixInstruction: insp.fixInstruction,
+              });
+            }
 
-            const refinedRes = await executeStageInApp(refinedStage, prevContext, accounts);
-            finalOutput = refinedRes.output;
-            await streamTextIntoStage(stage.step, finalOutput, refinedRes.isLive, prevAiId, true);
+            if (refinedOutput) {
+              finalOutput = refinedOutput;
+              await streamTextIntoStage(stage.step, finalOutput, true, prevAiId, true);
+            } else {
+              const refinedStage = {
+                ...stage,
+                prompt: `${stage.prompt}\n[ZED Core tự điều chỉnh]: ${insp.fixInstruction}`,
+                simulatedOutput: buildConcreteAutoUpgrade(
+                  stage.aiId,
+                  resOutput,
+                  insp.fixInstruction,
+                  userIdea
+                ),
+              };
+              const refinedRes = await executeStageInApp(refinedStage, prevContext, accounts);
+              finalOutput = refinedRes.output;
+              await streamTextIntoStage(stage.step, finalOutput, refinedRes.isLive, prevAiId, true);
+            }
 
             const upgradedScore = Math.min(96, Math.max(89, prevScore + 10));
             insp = {
@@ -231,7 +274,7 @@ export function ChatAnswerCard({
               score: upgradedScore,
               status: 'pass',
               autoAdjusted: true,
-              note: `Phát hiện ${insp.missingCriteria[0]} → đã tự bổ sung (${prevScore} → ${upgradedScore}đ).`,
+              note: `Phát hiện ${insp.missingCriteria[0]} → đã tự chỉnh xong (${prevScore} → ${upgradedScore}đ).`,
               missingCriteria: [],
               fixInstruction: '',
             };

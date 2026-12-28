@@ -29,8 +29,8 @@ export default async function handler(req, res) {
     }
 
     const result = await callCloudZedProvider(content, env);
-    if (!result) {
-      return res.status(502).json({ online: false, error: 'Provider failed' });
+    if (!result.ok) {
+      return res.status(502).json({ online: false, error: result.error || 'Provider failed' });
     }
 
     return res.status(200).json({
