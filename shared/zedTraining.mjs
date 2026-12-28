@@ -183,7 +183,7 @@ export async function callCloudZedProvider(userContent, env) {
           config: {
             systemInstruction: ZED_SYSTEM_PROMPT,
             temperature: 0.3,
-            maxOutputTokens: 900,
+            maxOutputTokens: 2048,
             responseMimeType: 'application/json',
           },
         });

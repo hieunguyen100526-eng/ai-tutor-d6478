@@ -29,13 +29,13 @@ export async function executeDedicatedAiWorker(params: {
 }): Promise<WorkerExecutionResult | null> {
   const sections = [params.prompt];
   if (params.prevContext) {
-    sections.push(`\n[Dữ liệu nối luồng từ AI trước]:\n${params.prevContext.slice(0, 600)}`);
+    sections.push(`\n[Dữ liệu nối luồng từ AI trước]:\n${params.prevContext.slice(0, 1400)}`);
   }
   if (params.fixInstruction && params.previousOutput) {
     sections.push(
-      `\n[Bản nháp trước của bạn]:\n${params.previousOutput.slice(0, 900)}\n` +
+      `\n[Bản nháp trước của bạn]:\n${params.previousOutput.slice(0, 1800)}\n` +
         `\n[Lệnh kiểm duyệt & tinh giản từ ZED Core]:\n${params.fixInstruction}\n` +
-        `Nguyên tắc bắt buộc: GIỮ NGUYÊN toàn bộ ý hay, số liệu và lập luận đang sát ý tưởng gốc; CHỈ lược bỏ những câu mơ hồ/lan man/lệch đề và bổ sung đúng phần còn thiếu.`
+        `Nguyên tắc bắt buộc: GIỮ NGUYÊN toàn bộ khung chiến lược, ý hay, số liệu và lập luận đang sát ý tưởng gốc; CHỈ lược bỏ những câu mơ hồ/lan man/lệch đề và bổ sung đúng phần còn thiếu.`
     );
   }
 

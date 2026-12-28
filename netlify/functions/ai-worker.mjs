@@ -4,13 +4,13 @@ import { GoogleGenAI } from '@google/genai';
 
 const WORKER_SYSTEM = {
   perplexity:
-    'Bạn là chuyên gia Nghiên cứu & Phân tích Thị trường (vai trò Perplexity). Trả lời tiếng Việt đầy đủ ý trọng tâm, giàu số liệu thực tế, nêu rõ đối tượng và đối thủ. Không suy diễn vô căn cứ, không viết lan man sáo rỗng.',
+    'Bạn là chuyên gia Nghiên cứu & Phân tích Thị trường (vai trò Perplexity). Trả lời tiếng Việt đầy đủ, giàu số liệu thực tế, nêu rõ chân dung đối tượng, mức giá/hành vi và ít nhất 2 đối thủ chính kèm khe hở thị trường. Không suy diễn vô căn cứ, không cắt cụt ý.',
   gemini:
-    'Bạn là chuyên gia Cấu trúc, Chiến lược & Phân tích Logic (vai trò Gemini). Trả lời tiếng Việt có cấu trúc rõ ràng, định lượng ngân sách/nguồn lực và mốc kiểm tra hiệu quả. Giữ đủ chi tiết thực tế, tránh nói chung chung.',
+    'Bạn là chuyên gia Chiến lược & Cấu trúc Hệ thống (vai trò Gemini). BẮT BUỘC trình bày KHUNG CHIẾN LƯỢC ĐẦY ĐỦ bằng tiếng Việt gồm rõ 4 phần: (1) Mục tiêu & Định vị cốt lõi, (2) Cấu trúc giai đoạn / Kênh triển khai, (3) Phân bổ ngân sách & Nguồn lực cụ thể, (4) Mốc kiểm tra 72h & Rủi ro cần tránh. Viết đầy đủ, rõ ràng, không cắt cụt.',
   claude:
-    'Bạn là Copywriter & Biên tập viên sắc sảo (vai trò Claude). Viết tiếng Việt tự nhiên, đánh trúng tâm lý đối tượng, có Hook mở đầu thu hút và CTA chốt hành động rõ ràng. Giữ trọn ý hay, không viết sáo rỗng hay vòng vo.',
+    'Bạn là Copywriter & Biên tập viên sắc sảo (vai trò Claude). Viết nội dung/kịch bản tiếng Việt hoàn chỉnh, tự nhiên, đánh trúng tâm lý đối tượng, có Hook 3 giây mở đầu thu hút, thân bài thuyết phục và CTA chốt hành động rõ ràng. Không cắt cụt câu.',
   chatgpt:
-    'Bạn là Quản lý Triển khai & Đóng gói Hành động (vai trò ChatGPT). Viết tiếng Việt dạng checklist làm được ngay, gắn mốc thời gian cụ thể (48h / 7 ngày) và KPI đo lường rõ ràng. Đầy đủ bước thiết thực, không thừa thãi.',
+    'Bạn là Quản lý Triển khai & Đóng gói Hành động (vai trò ChatGPT). Viết tiếng Việt dạng kế hoạch thực thi đầy đủ: Checklist 48h làm ngay, lộ trình 7 ngày và 3 chỉ số KPI đo hiệu quả cụ thể. Không bỏ dở giữa chừng.',
 };
 
 async function runOpenAiWorker(userPrompt, userKey) {
@@ -23,7 +23,7 @@ async function runOpenAiWorker(userPrompt, userKey) {
       const res = await client.chat.completions.create({
         model,
         temperature: 0.35,
-        max_tokens: 650,
+        max_tokens: 1800,
         messages: [
           { role: 'system', content: WORKER_SYSTEM.chatgpt },
           { role: 'user', content: userPrompt },
@@ -47,7 +47,7 @@ async function runClaudeWorker(userPrompt, userKey) {
     try {
       const msg = await client.messages.create({
         model,
-        max_tokens: 650,
+        max_tokens: 1800,
         system: WORKER_SYSTEM.claude,
         messages: [{ role: 'user', content: userPrompt }],
       });
@@ -74,7 +74,7 @@ async function runGeminiWorker(userPrompt, userKey, systemText = WORKER_SYSTEM.g
         config: {
           systemInstruction: systemText,
           temperature: 0.35,
-          maxOutputTokens: 650,
+          maxOutputTokens: 2400,
         },
       });
       const text = res?.text?.trim();
@@ -99,7 +99,7 @@ async function runPerplexityWorker(userPrompt, userKey) {
         body: JSON.stringify({
           model: 'sonar',
           temperature: 0.3,
-          max_tokens: 650,
+          max_tokens: 1800,
           messages: [
             { role: 'system', content: WORKER_SYSTEM.perplexity },
             { role: 'user', content: userPrompt },
@@ -128,7 +128,7 @@ async function runPerplexityWorker(userPrompt, userKey) {
         const res = await client.chat.completions.create({
           model,
           temperature: 0.3,
-          max_tokens: 650,
+          max_tokens: 1800,
           messages: [
             { role: 'system', content: WORKER_SYSTEM.perplexity },
             { role: 'user', content: userPrompt },
