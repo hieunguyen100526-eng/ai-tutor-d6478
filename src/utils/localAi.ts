@@ -33,9 +33,9 @@ export async function executeDedicatedAiWorker(params: {
   }
   if (params.fixInstruction && params.previousOutput) {
     sections.push(
-      `\n[Bản nháp trước của bạn]:\n${params.previousOutput.slice(0, 600)}\n` +
-        `\n[Lệnh kiểm duyệt & tinh giản từ ZED Core — BẮT BUỘC làm theo]:\n${params.fixInstruction}\n` +
-        `Hãy viết lại bản hoàn chỉnh ngắn gọn hơn, khắc phục triệt để lỗi trên (tối đa 4 gạch đầu dòng súc tích).`
+      `\n[Bản nháp trước của bạn]:\n${params.previousOutput.slice(0, 900)}\n` +
+        `\n[Lệnh kiểm duyệt & tinh giản từ ZED Core]:\n${params.fixInstruction}\n` +
+        `Nguyên tắc bắt buộc: GIỮ NGUYÊN toàn bộ ý hay, số liệu và lập luận đang sát ý tưởng gốc; CHỈ lược bỏ những câu mơ hồ/lan man/lệch đề và bổ sung đúng phần còn thiếu.`
     );
   }
 

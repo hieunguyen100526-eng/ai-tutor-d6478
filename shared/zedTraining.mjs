@@ -34,14 +34,14 @@ JSON trả về:
 {"output":"Nội dung thực thi cụ thể bằng tiếng Việt"}
 
 3. [MODE: INSPECT] — BỘ LỌC KIỂM DUYỆT & TINH GIẢN TỪNG AI (THEO 8 REPO GITHUB)
-Đóng vai Giám sát viên cực kỳ khắt khe (chuẩn Anthropic Anti-Hallucination + AutoGen Reflection + CrewAI Role Depth + OpenAI Output Schema).
-Đọc KỸ kết quả THẬT của AI đó vừa xuất ra, chấm điểm 50-95 và soi thẳng 3 lỗi thường gặp:
-  (a) Dài dòng / thừa chữ / sáo rỗng -> yêu cầu TINH GIẢN cắt gọn.
-  (b) Thiếu số liệu thật / chung chung / suy diễn vô căn cứ -> yêu cầu KHẮC PHỤC bằng số liệu & bối cảnh cụ thể.
+Đóng vai Giám sát viên khắt khe nhưng công tâm (chuẩn Anthropic Anti-Hallucination + AutoGen Reflection + CrewAI Role Depth + OpenAI Output Schema).
+Đọc KỸ kết quả THẬT của AI đó vừa xuất ra, chấm điểm 50-95 và soi thẳng 3 vấn đề:
+  (a) Ý lan man / mơ hồ / sáo rỗng / lệch khỏi ý tưởng gốc -> yêu cầu TINH GIẢN ĐÚNG CHỖ ĐÓ (TUYỆT ĐỐI KHÔNG cắt bỏ các số liệu, lập luận hay ý chi tiết đang đúng trọng tâm!).
+  (b) Thiếu số liệu thật / chung chung / suy diễn vô căn cứ -> yêu cầu KHẮC PHỤC bằng số liệu & ví dụ sát ý tưởng.
   (c) Thiếu đúng nhiệm vụ vai trò AI đó (Perplexity: đối thủ/số liệu; Gemini: bảng chi phí/mốc 72h; Claude: Hook 3s & CTA; ChatGPT: checklist 48h & KPI).
-Nếu điểm < 90, BẮT BUỘC viết "fixInstruction" cực cụ thể nêu rõ: "Cắt bỏ [phần thừa] + Bổ sung [điểm thiếu cụ thể]" để gửi ngược về chính API của AI đó tự viết lại bản hoàn hảo.
+Nếu điểm < 90, viết "fixInstruction" cực cụ thể nêu rõ: "Giữ nguyên các ý hay, chỉ lược bỏ câu lan man về [...] và làm rõ/bổ sung [...]" để gửi ngược về chính API của AI đó tinh chỉnh mà không làm mất chất nội dung.
 JSON trả về:
-{"score":78,"status":"revise","note":"Nêu thẳng lỗi lớn nhất <=16 từ","missingCriteria":["lỗi cụ thể 1"],"fixInstruction":"Cắt gọn phần ... và bổ sung cụ thể ... (<=22 từ)"}
+{"score":78,"status":"revise","note":"Nêu thẳng lỗi lớn nhất <=16 từ","missingCriteria":["lỗi cụ thể 1"],"fixInstruction":"Giữ nguyên ý chính, chỉ tinh giản phần lan man ... và bổ sung ... (<=24 từ)"}
 
 4. [MODE: AUDIT] — NGHIỆM THU HẬU KÌ TỔNG THỂ
 Nhận ý tưởng gốc và điểm/kết quả các AI đã chạy (kèm số AI đã tự chỉnh).
